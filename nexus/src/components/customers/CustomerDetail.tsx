@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -120,11 +119,6 @@ export function CustomerDetail({ customer, invoices, ledgerEntries, edit, billco
   return (
     <div className="flex h-[calc(100vh-3.5rem)] min-h-0 flex-col overflow-hidden">
       <header className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
-        <Button asChild variant="ghost" size="icon-sm">
-          <Link href="/customers" aria-label="Back to customers">
-            <ArrowLeft className="size-4" />
-          </Link>
-        </Button>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
@@ -140,13 +134,27 @@ export function CustomerDetail({ customer, invoices, ledgerEntries, edit, billco
         </div>
         {canEdit && (
           <div className="flex gap-2">
-            <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={() => setEditing(true)}>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="outline"
+              aria-label="Edit customer"
+              title="Edit customer"
+              disabled={isPending}
+              onClick={() => setEditing(true)}
+            >
               <Pencil className="size-4" />
-              Edit
             </Button>
-            <Button type="button" size="sm" variant="outline" disabled={isPending} onClick={remove}>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="outline"
+              aria-label="Delete customer"
+              title="Delete customer"
+              disabled={isPending}
+              onClick={remove}
+            >
               <Trash2 className="size-4" />
-              Delete
             </Button>
           </div>
         )}

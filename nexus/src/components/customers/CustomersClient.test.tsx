@@ -252,3 +252,13 @@ describe('Customers page Sync now is the light sync', () => {
     expect(sync.syncBusinessCentralReceivables).not.toHaveBeenCalled();
   });
 });
+
+describe('CustomersClient table columns', () => {
+  it('has no City or Currency column', () => {
+    render(<CustomersClient customers={customers} canSync={false} edit={edit} />);
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    expect(headers).toEqual(expect.arrayContaining(['Number', 'Name', 'Balance']));
+    expect(headers).not.toContain('City');
+    expect(headers).not.toContain('Currency');
+  });
+});

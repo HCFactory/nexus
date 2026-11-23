@@ -127,9 +127,10 @@ export function AppNav({
         )}
         onClick={onMenuClick}
       />
-      {/* While the collapsed sidebar is hover-expanded it floats over the page;
-          this keeps its 64px slot so the page doesn't jump sideways. */}
-      {isCollapsed && hovered && <div aria-hidden className="hidden lg:block w-16 shrink-0" />}
+      {/* Desktop: the collapsed sidebar floats over the page and this holds its
+          64px slot, so hovering (expand) and leaving (shrink back) never move
+          the page, even mid-animation. */}
+      {isCollapsed && <div aria-hidden data-sidebar-placeholder className="hidden lg:block w-16 shrink-0" />}
       <aside
         className={cn(
           'flex flex-col h-full transition-all duration-300 ease-in-out',
@@ -137,16 +138,21 @@ export function AppNav({
           'shrink-0',
           // Mobile: fixed overlay, hidden when collapsed
           'max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40',
-          isCollapsed ? 'max-lg:-translate-x-full w-16 lg:w-16' : 'max-lg:translate-x-0 w-[200px]'
+          isCollapsed
+            ? 'max-lg:-translate-x-full w-16 lg:fixed lg:inset-y-0 lg:left-0 lg:z-50'
+            : 'max-lg:translate-x-0 w-[200px]'
         )}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        style={isCollapsed && hovered ? { width: 200, position: 'fixed', insetBlock: 0, left: 0, zIndex: 50 } : undefined}
+        style={isCollapsed && hovered ? { width: 200 } : undefined}
       >
       {/* Hamburger Menu */}
       <div className="flex items-center px-4 py-4 border-b border-sidebar-border shrink-0">
         <button
-          onClick={onMenuClick}
+          onClick={() => {
+            setHovered(false);
+            onMenuClick?.();
+          }}
           className="size-8 shrink-0 flex items-center justify-center text-foreground-muted hover:text-foreground hover:bg-surface-raised rounded-lg transition-colors"
           aria-label="Toggle sidebar"
         >
