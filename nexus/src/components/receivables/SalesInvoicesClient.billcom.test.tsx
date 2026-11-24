@@ -145,7 +145,7 @@ describe('SalesInvoicesClient column widths', () => {
   it('every column can be resized from its header edge (Bill.com included when shown)', () => {
     show();
     const names = screen.getAllByRole('separator').map((h) => h.getAttribute('aria-label'));
-    expect(names).toEqual(['Invoice #', 'BC Invoice No.', 'Customer', 'Posting date', 'Due date', 'Currency', 'Total incl. tax', 'Status', 'Bill.com'].map((n) => `Resize ${n} column`));
+    expect(names).toEqual(['Invoice #', 'BC Invoice No.', 'Customer', 'Posting date', 'Due date', 'Total incl. tax', 'Status', 'Bill.com'].map((n) => `Resize ${n} column`));
   });
 
   it('dragging the Customer edge widens the Customer column, without sorting or opening anything', () => {
@@ -166,5 +166,16 @@ describe('SalesInvoicesClient column widths', () => {
     show();
     expect(screen.getByRole('table')).toHaveStyle({ tableLayout: 'fixed' });
     expect(within(row('W-1')).getAllByRole('cell')[2]).toHaveClass('truncate');
+  });
+});
+
+describe('SalesInvoicesClient columns', () => {
+  it('has no Currency column, and the Total column still shows the amount', () => {
+    show({ billcomStatus: null });
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent?.trim());
+    expect(headers).not.toContain('Currency');
+    expect(headers).toEqual(expect.arrayContaining(['Invoice #', 'Customer', 'Total incl. tax', 'Status']));
+    expect(within(row('W-1')).getAllByRole('cell')).toHaveLength(headers.length);
+    expect(within(row('W-1')).getByText(/10\.00/)).toBeInTheDocument();
   });
 });

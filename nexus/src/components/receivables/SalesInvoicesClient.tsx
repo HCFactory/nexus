@@ -38,7 +38,6 @@ const COLUMNS = [
   { key: "customer", label: "Customer", width: 280 },
   { key: "posting", label: "Posting date", width: 140 },
   { key: "due", label: "Due date", width: 120 },
-  { key: "currency", label: "Currency", width: 115 },
   { key: "total", label: "Total incl. tax", width: 155, right: true },
   { key: "status", label: "Status", width: 105 },
   { key: "billcom", label: "Bill.com", width: 115 },
@@ -336,9 +335,6 @@ export function SalesInvoicesClient({ invoices, total, params, error = null, bil
                           </td>
                           <td className="truncate px-4 py-2.5 text-foreground-muted">
                             {formatDate(invoice.due_date)}
-                          </td>
-                          <td className="truncate px-4 py-2.5 text-foreground-muted">
-                            {invoice.currency_code ?? "—"}
                           </td>
                           <td className="truncate px-4 py-2.5 text-right text-foreground">
                             {formatMoney(invoice.total_amount_including_tax, invoice.currency_code)}
