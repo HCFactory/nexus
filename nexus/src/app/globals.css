@@ -104,7 +104,7 @@
   color-scheme: dark;
 
   --background:        oklch(0.18 0.012 240);   /* #1e2130 */
-  --field:             oklch(0.225 0.014 240);  /* inputs close to the panel shade */
+  --field:             oklch(0.28 0.016 240);   /* inputs a step lighter than the panels */
   --surface:           oklch(0.22 0.014 240);
   --surface-raised:    oklch(0.26 0.016 240);
   --surface-overlay:   oklch(0.30 0.018 240);

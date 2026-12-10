@@ -322,8 +322,6 @@ export function CustomersClient({ customers, canSync, initialSearch, edit, billc
                     <tr>
                       <th className="px-4 py-2.5 font-medium">Number</th>
                       <th className="px-4 py-2.5 font-medium">Name</th>
-                      <th className="px-4 py-2.5 font-medium">City</th>
-                      <th className="px-4 py-2.5 font-medium">Currency</th>
                       <th className="px-4 py-2.5 text-right font-medium">Balance</th>
                       {billcomOn && <th className="px-4 py-2.5 font-medium">Bill.com</th>}
                       {canEdit && <th className="px-4 py-2.5 text-right font-medium">Actions</th>}
@@ -349,22 +347,6 @@ export function CustomersClient({ customers, canSync, initialSearch, edit, billc
                             className="block px-4 py-2.5 font-medium text-foreground"
                           >
                             {customer.display_name}
-                          </Link>
-                        </td>
-                        <td className="p-0">
-                          <Link
-                            href={`/customers/${customer.id}`}
-                            className="block px-4 py-2.5 text-foreground-muted"
-                          >
-                            {customer.city ?? "—"}
-                          </Link>
-                        </td>
-                        <td className="p-0">
-                          <Link
-                            href={`/customers/${customer.id}`}
-                            className="block px-4 py-2.5 text-foreground-muted"
-                          >
-                            {customer.currency_code ?? "—"}
                           </Link>
                         </td>
                         <td className="p-0">

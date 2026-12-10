@@ -85,3 +85,22 @@ describe('CustomerDetail payment terms', () => {
     expect(screen.queryByText('89d4d5f0-e10d-f011-9346-002248abff22')).toBeNull();
   });
 });
+
+describe('CustomerDetail header', () => {
+  const editCtx = { canEdit: true, templates: [], selectOptions: {} };
+
+  it('has no back button next to the name', () => {
+    render(<CustomerDetail customer={customer} invoices={[]} ledgerEntries={[]} />);
+    expect(screen.queryByRole('link', { name: 'Back to customers' })).toBeNull();
+  });
+
+  it('Edit and Delete are icon buttons with labels for screen readers', () => {
+    render(<CustomerDetail customer={customer} invoices={[]} ledgerEntries={[]} edit={editCtx as never} />);
+    const editBtn = screen.getByRole('button', { name: 'Edit customer' });
+    const deleteBtn = screen.getByRole('button', { name: 'Delete customer' });
+    expect(editBtn).toHaveTextContent(/^$/);
+    expect(deleteBtn).toHaveTextContent(/^$/);
+    expect(editBtn).toHaveAttribute('title', 'Edit customer');
+    expect(deleteBtn).toHaveAttribute('title', 'Delete customer');
+  });
+});
