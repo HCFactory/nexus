@@ -88,7 +88,9 @@ export async function switchOrganization(organizationId: string): Promise<void> 
     }
   }
 
-  const { error } = await supabase
+  // Written with the service client, after the membership check above.
+  const serviceClient = await createServiceClient();
+  const { error } = await serviceClient
     .from('users')
     .update({
       organization_id: organizationId,
