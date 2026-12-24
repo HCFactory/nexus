@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_FUNCTIONAL_ROLES, resolveUserAccess, summarizeEffectiveAccess } from './permissions';
+import {
+  DEFAULT_FUNCTIONAL_ROLES,
+  getFunctionalRoleLabels,
+  normalizeUserPermissions,
+  resolveUserAccess,
+  summarizeEffectiveAccess,
+} from './permissions';
 import { User } from '@/types/database';
 
 const baseUser: User = {
@@ -32,7 +38,7 @@ describe('resolveUserAccess invoice permissions', () => {
     const access = resolveUserAccess({
       ...baseUser,
       permissions: {
-        functionalRoles: { purchaser: true, vendor: false, designer: 'disabled' },
+        functionalRoles: { purchaser: true, vendor: false, designer: 'disabled', tracksTime: false },
         overrides: {},
       },
     });
@@ -48,7 +54,7 @@ describe('resolveUserAccess invoice permissions', () => {
     const access = resolveUserAccess({
       ...baseUser,
       permissions: {
-        functionalRoles: { purchaser: false, vendor: true, designer: 'edit' },
+        functionalRoles: { purchaser: false, vendor: true, designer: 'edit', tracksTime: false },
         overrides: {},
       },
     });
@@ -64,7 +70,7 @@ describe('resolveUserAccess invoice permissions', () => {
     const access = resolveUserAccess({
       ...baseUser,
       permissions: {
-        functionalRoles: { purchaser: false, vendor: false, designer: 'disabled' },
+        functionalRoles: { purchaser: false, vendor: false, designer: 'disabled', tracksTime: false },
         overrides: {
           viewInvoices: false,
           assignInvoices: true,
@@ -141,6 +147,23 @@ describe('canChargeSavedCards permission', () => {
       permissions: { functionalRoles: DEFAULT_FUNCTIONAL_ROLES, overrides: { chargeSavedCards: false } },
     });
     expect(access.canChargeSavedCards).toBe(false);
+  });
+});
+
+describe('tracks time', () => {
+  const tracking = { functionalRoles: { ...DEFAULT_FUNCTIONAL_ROLES, tracksTime: true }, overrides: {} };
+
+  it('is off unless switched on, for admins too', () => {
+    expect(resolveUserAccess({ role: 'user', permissions: null }).canTrackTime).toBe(false);
+    expect(resolveUserAccess({ role: 'admin', permissions: null }).canTrackTime).toBe(false);
+    expect(resolveUserAccess({ role: 'user', permissions: tracking }).canTrackTime).toBe(true);
+    expect(resolveUserAccess({ role: 'admin', permissions: tracking }).canTrackTime).toBe(true);
+  });
+
+  it('survives saving, and only true counts', () => {
+    expect(normalizeUserPermissions(tracking).functionalRoles.tracksTime).toBe(true);
+    expect(normalizeUserPermissions({ functionalRoles: { tracksTime: 'true' } }).functionalRoles.tracksTime).toBe(false);
+    expect(getFunctionalRoleLabels(tracking)).toEqual(['Tracks time']);
   });
 });
 

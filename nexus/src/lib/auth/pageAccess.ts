@@ -6,7 +6,7 @@ import {
 } from './permissions';
 
 /** Admin only: hidden from everyone else in the sidebar, and the pages send them away. */
-const ADMIN_ONLY = ['/dashboard', '/analytics', '/customer-lists', '/items'];
+const ADMIN_ONLY = ['/dashboard', '/analytics', '/customer-lists', '/items', '/hours'];
 
 /** Where a non-admin lands, first page they can open wins (Customers first: user decision 2026-11-18). */
 const LANDING_ORDER = [
@@ -17,6 +17,7 @@ const LANDING_ORDER = [
   '/orders',
   '/invoices',
   '/shipments',
+  '/timer',
   '/fnforders',
   '/settings',
 ];
@@ -25,6 +26,8 @@ const under = (path: string, base: string) => path === base || path.startsWith(`
 
 /** Whether this person may open this page (and see it in the sidebar). */
 export function canOpenPath(access: ResolvedUserAccess, path: string): boolean {
+  // Before the admin rule: admins need the "Tracks time" switch too.
+  if (under(path, '/timer')) return access.canTrackTime;
   if (access.isAdmin) return true;
   if (ADMIN_ONLY.some((p) => under(path, p))) return false;
   // Purchase Orders section: only for the roles that need each page.

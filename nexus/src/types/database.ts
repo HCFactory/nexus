@@ -54,6 +54,7 @@ export interface FunctionalRoles {
   purchaser: boolean;
   vendor: boolean;
   designer: DesignerAccessLevel;
+  tracksTime: boolean;
 }
 
 export interface PermissionOverrides {
@@ -112,6 +113,15 @@ export interface User {
 export interface Organization {
   id: string;
   name: string;
+  created_at: string;
+}
+
+export interface WorkProject {
+  id: string;
+  organization_id: string;
+  owner_user_id: string;
+  name: string;
+  created_by: string;
   created_at: string;
 }
 

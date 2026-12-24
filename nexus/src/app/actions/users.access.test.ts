@@ -19,7 +19,7 @@ vi.mock('@/lib/supabase/server', () => ({
 
 import { updateUserAccess } from './users';
 
-const perms = { functionalRoles: { purchaser: false, vendor: false, designer: 'disabled' as const }, overrides: {} };
+const perms = { functionalRoles: { purchaser: false, vendor: false, designer: 'disabled' as const, tracksTime: false }, overrides: {} };
 
 describe('updateUserAccess organization', () => {
   beforeEach(() => {

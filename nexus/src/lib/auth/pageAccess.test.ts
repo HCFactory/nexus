@@ -8,8 +8,8 @@ const user = (over: Partial<User> = {}): User => ({
   id: 'u', email: 'u@x.com', display_name: 'U', role: 'user', organization_id: 'org-1', active_bc_connection_id: null,
   permissions: null, permissions_version: 1, permissions_updated_at: null, created_at: '', updated_at: '', ...over,
 });
-const withRoles = (roles: { purchaser?: boolean; vendor?: boolean; designer?: 'disabled' | 'view' | 'edit' }, overrides = {}) =>
-  resolveUserAccess(user({ permissions: { functionalRoles: { purchaser: false, vendor: false, designer: 'disabled', ...roles }, overrides } }));
+const withRoles = (roles: { purchaser?: boolean; vendor?: boolean; designer?: 'disabled' | 'view' | 'edit'; tracksTime?: boolean }, overrides = {}) =>
+  resolveUserAccess(user({ permissions: { functionalRoles: { purchaser: false, vendor: false, designer: 'disabled', tracksTime: false, ...roles }, overrides } }));
 
 const admin = resolveUserAccess(user({ role: 'admin' }));
 const plain = withRoles({});
@@ -48,6 +48,25 @@ describe('canOpenPath', () => {
     expect(canOpenPath(purchaser, '/receivables/invoices')).toBe(false);
     expect(canOpenPath(admin, '/items')).toBe(true);
     expect(canOpenPath(plain, '/settings')).toBe(true);
+  });
+});
+
+describe('work timer pages', () => {
+  const tracker = withRoles({ tracksTime: true });
+
+  it('the timer needs the switch, even for admins', () => {
+    expect(canOpenPath(tracker, '/timer')).toBe(true);
+    for (const a of [admin, plain, designer]) expect(canOpenPath(a, '/timer')).toBe(false);
+  });
+
+  it('hours are for admins', () => {
+    expect(canOpenPath(admin, '/hours')).toBe(true);
+    expect(canOpenPath(tracker, '/hours')).toBe(false);
+  });
+
+  it('someone who only tracks time lands on the timer', () => {
+    expect(landingPath(tracker)).toBe('/timer');
+    expect(landingPath(withRoles({ tracksTime: true, designer: 'view' }))).toBe('/artwork');
   });
 });
 

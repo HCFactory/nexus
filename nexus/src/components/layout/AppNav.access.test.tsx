@@ -21,14 +21,14 @@ describe('AppNav by role', () => {
   });
 
   it('a vendor sees Artwork but not Dashboard, Analytics, Orders, Shipments or Customer lists', () => {
-    render(<AppNav user={user({ permissions: { functionalRoles: { purchaser: false, vendor: true, designer: 'disabled' }, overrides: {} } })} />);
+    render(<AppNav user={user({ permissions: { functionalRoles: { purchaser: false, vendor: true, designer: 'disabled', tracksTime: false }, overrides: {} } })} />);
     expect(links()).toContain('Artwork');
     for (const l of ['Dashboard', 'Analytics', 'Orders', 'Shipments', 'Purchase invoices', 'Customer lists']) expect(links()).not.toContain(l);
     expect(screen.queryByText('Purchase Orders')).toBeInTheDocument(); // the section stays for Artwork
   });
 
   it('a non-admin with none of those roles sees no Purchase Orders section at all', () => {
-    render(<AppNav user={user({ permissions: { functionalRoles: { purchaser: false, vendor: false, designer: 'disabled' }, overrides: { viewCustomers: true } } })} />);
+    render(<AppNav user={user({ permissions: { functionalRoles: { purchaser: false, vendor: false, designer: 'disabled', tracksTime: false }, overrides: { viewCustomers: true } } })} />);
     expect(screen.queryByText('Purchase Orders')).toBeNull();
     expect(links()).toContain('Customers');
     expect(links()).not.toContain('Customer lists');

@@ -239,7 +239,7 @@ export function UserList({ users, organization = null, onChangePassword, onUpdat
     });
   };
 
-  const setFunctionalRole = (key: 'purchaser' | 'vendor', checked: boolean) => {
+  const setFunctionalRole = (key: 'purchaser' | 'vendor' | 'tracksTime', checked: boolean) => {
     setPermissionsDraft((current) => {
       const next = current ?? clonePermissions(editingUser as User);
       return {
@@ -442,6 +442,12 @@ export function UserList({ users, organization = null, onChangePassword, onUpdat
                     description="Open artwork modals and upload artwork without editing protected order fields."
                     checked={permissionsDraft.functionalRoles.vendor}
                     onCheckedChange={(checked) => setFunctionalRole('vendor', checked)}
+                  />
+                  <RoleToggleCard
+                    title="Tracks time"
+                    description="Use the work timer. Separate from Admin and Designer."
+                    checked={permissionsDraft.functionalRoles.tracksTime}
+                    onCheckedChange={(checked) => setFunctionalRole('tracksTime', checked)}
                   />
                   <RoleToggleCard
                     title="Designer"

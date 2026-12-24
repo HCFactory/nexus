@@ -49,6 +49,7 @@ export interface ResolvedUserAccess {
   canCreatePackagingItems: boolean;
   canEditPackagingItems: boolean;
   canDeletePackagingItems: boolean;
+  canTrackTime: boolean;
 }
 
 export type UserAccess = ResolvedUserAccess;
@@ -57,6 +58,7 @@ export const DEFAULT_FUNCTIONAL_ROLES: FunctionalRoles = {
   purchaser: false,
   vendor: false,
   designer: 'disabled',
+  tracksTime: false,
 };
 
 export const DEFAULT_PERMISSIONS: UserPermissions = {
@@ -106,6 +108,7 @@ const ACCESS_KEYS = [
   'canCreatePackagingItems',
   'canEditPackagingItems',
   'canDeletePackagingItems',
+  'canTrackTime',
 ] as const satisfies ReadonlyArray<keyof ResolvedUserAccess>;
 
 const OVERRIDE_TO_ACCESS_KEY: Record<keyof PermissionOverrides, keyof ResolvedUserAccess> = {
@@ -167,6 +170,7 @@ export function normalizeUserPermissions(input: unknown): UserPermissions {
     designer: isDesignerLevel(functionalRolesInput.designer)
       ? functionalRolesInput.designer
       : DEFAULT_FUNCTIONAL_ROLES.designer,
+    tracksTime: functionalRolesInput.tracksTime === true,
   };
 
   const overrides: PermissionOverrides = {};
@@ -201,13 +205,17 @@ export function getFunctionalRoleLabels(permissions: UserPermissions | null | un
     );
   }
 
+  if (normalized.functionalRoles.tracksTime) {
+    labels.push('Tracks time');
+  }
+
   return labels;
 }
 
 export function resolveUserAccess(user: Pick<User, 'role' | 'permissions'> | null | undefined): ResolvedUserAccess {
   const isAdmin = user?.role === 'admin';
   const permissions = normalizeUserPermissions(user?.permissions);
-  const { purchaser, vendor, designer } = permissions.functionalRoles;
+  const { purchaser, vendor, designer, tracksTime } = permissions.functionalRoles;
 
   const access: ResolvedUserAccess = {
     isAdmin,
@@ -252,6 +260,8 @@ export function resolveUserAccess(user: Pick<User, 'role' | 'permissions'> | nul
     canCreatePackagingItems: isAdmin,
     canEditPackagingItems: isAdmin,
     canDeletePackagingItems: isAdmin,
+    // Admins do not get this automatically.
+    canTrackTime: tracksTime,
   };
 
   for (const overrideKey of Object.keys(OVERRIDE_TO_ACCESS_KEY) as Array<keyof PermissionOverrides>) {

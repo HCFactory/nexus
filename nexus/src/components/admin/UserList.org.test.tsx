@@ -20,6 +20,18 @@ function setup(u: User) {
   return onUpdateUserAccess;
 }
 
+describe('UserList roles', () => {
+  it('turns on Tracks time without changing other roles', async () => {
+    const save = setup(user({ organization_id: 'org-1' }));
+    fireEvent.click(screen.getByRole('switch', { name: /tracks time/i }));
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('u1', expect.objectContaining({
+      role: 'user',
+      permissions: { functionalRoles: { purchaser: false, vendor: false, designer: 'disabled', tracksTime: true }, overrides: {} },
+    })));
+  });
+});
+
 describe('UserList organization membership', () => {
   it('marks unassigned users in the list', () => {
     render(<UserList users={[user({})]} organization={org} onChangePassword={vi.fn()} onUpdateUserAccess={vi.fn()} />);

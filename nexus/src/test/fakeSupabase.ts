@@ -15,6 +15,10 @@ export interface FakeSupabase {
   writes: [string, Op, unknown][];
   /** Return an error message (or { message, code }) to make that call fail. */
   failOn?: (table: string, op: Op, payload: unknown) => string | { message: string; code?: string } | null;
+  /** Every database function call, in order: [name, arguments]. */
+  rpcCalls: [string, unknown][];
+  /** Answers database function calls. */
+  onRpc?: (name: string, args: unknown) => { data?: unknown; error?: { message: string; code?: string } };
 }
 
 /** SQL ILIKE: % and _ are wildcards unless escaped with a backslash. */
@@ -55,7 +59,7 @@ function orMatches(row: Row, expr: string): boolean {
 
 export function fakeSupabase(tables: Record<string, Row[]> = {}): FakeSupabase {
   let nextId = 1;
-  const fake: FakeSupabase = { client: null as unknown as SupabaseClient, tables, writes: [] };
+  const fake: FakeSupabase = { client: null as unknown as SupabaseClient, tables, writes: [], rpcCalls: [] };
   const from = (table: string) => {
     tables[table] ??= [];
     const filters: ((r: Row) => boolean)[] = [];
@@ -146,6 +150,10 @@ export function fakeSupabase(tables: Record<string, Row[]> = {}): FakeSupabase {
     };
     return b;
   };
-  fake.client = { from } as unknown as SupabaseClient;
+  const rpc = async (name: string, args: unknown) => {
+    fake.rpcCalls.push([name, args]);
+    return { data: null, error: null, ...fake.onRpc?.(name, args) };
+  };
+  fake.client = { from, rpc } as unknown as SupabaseClient;
   return fake;
 }
