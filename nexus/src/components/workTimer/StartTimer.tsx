@@ -58,6 +58,14 @@ export function StartTimer({ busy, act, onError, ...projectProps }: ProjectProps
         <Play /> Start
       </Button>
       <p className="text-xs text-foreground-muted">Keep a Nexus tab open while you work. Any Nexus page keeps the timer running.</p>
+      <details className="text-xs text-foreground-muted">
+        <summary className="cursor-pointer">Set up this computer so the timer does not stop by itself</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5">
+          <li>Pin the Nexus tab: right-click the tab and choose Pin.</li>
+          <li>In Chrome, open Settings, then Performance. Under &quot;Always keep these sites active&quot;, add {window.location.host}.</li>
+        </ol>
+        <p className="mt-2">If the computer sleeps for 10 minutes or more, the timer stops at the last moment it was awake.</p>
+      </details>
     </section>
   );
 }

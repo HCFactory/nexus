@@ -29,7 +29,7 @@ export function TimerPage({ userId, organizationId }: { userId: string; organiza
 
   const refresh = useCallback(async () => {
     const reply = await fetch('/api/work-timer/state', { cache: 'no-store' });
-    if (reply.redirected || reply.status === 401 || reply.status === 403) {
+    if (reply.redirected || reply.status === 403) {
       router.push('/');
       return;
     }
@@ -94,7 +94,7 @@ export function TimerPage({ userId, organizationId }: { userId: string; organiza
               state.tracks_time && <StartTimer busy={busy} act={act} onError={setError} {...projectProps} />
             )}
             <UnfinishedTime state={state} busy={busy} act={act} />
-            {state.tracks_time && <TimerHistory userId={userId} projects={projects} revision={`${revision}-${running?.id ?? ''}`} busy={busy} act={act} />}
+            {state.tracks_time && <TimerHistory organizationId={organizationId} projects={projects} revision={`${revision}-${running?.id ?? ''}`} busy={busy} act={act} />}
           </>
         )}
       </div>

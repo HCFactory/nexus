@@ -357,6 +357,21 @@ begin
   perform wt.ok((select count(*) = 1 and min(started_at) = v_at and max(ended_at) = v_at + interval '1 hour' from public.work_segments where entry_id = v_entry), 'an entry with no length can be stretched');
 end $$;
 rollback;
+
+begin;
+do $$
+declare
+  v_entry uuid;
+  q constant text := 'select public.work_entry_admin_edit(wt.id(''admin''), wt.id(''tracker''), %L, 1, %L, ''x'')';
+begin
+  insert into public.work_entries (organization_id, user_id, source, started_at, ended_at, end_reason)
+  values (wt.id('org_a'), wt.id('tracker'), 'manual', '2026-03-06 08:00-10', '2026-03-08 08:00-10', 'manual') returning id into v_entry;
+  insert into public.work_segments (entry_id, started_at, ended_at) values (v_entry, '2026-03-06 08:00-10', '2026-03-08 08:00-10');
+  perform wt.fails(format(q, v_entry, '{"kind":"change_times","started_at":"2026-03-06T08:00:00-10:00","ended_at":"2026-03-08T09:00:00-10:00"}'), '24 hours');
+  execute format(q, v_entry, '{"kind":"change_times","started_at":"2026-03-06T08:00:00-10:00","ended_at":"2026-03-07T20:00:00-10:00"}');
+  perform wt.ok((select ended_at - started_at = interval '36 hours' from public.work_entries where id = v_entry), 'a timer left on over a weekend can be shortened');
+end $$;
+rollback;
 \echo ok - every kind of change
 
 begin;
@@ -368,7 +383,7 @@ begin
   v := public.work_hours_report(wt.id('tracker'), wt.id('tracker'), '2026-03-01', '2026-03-31');
   perform wt.ok(v #>> '{rows,0,date}' = '2026-03-02' and (v #>> '{rows,0,seconds}')::int = 7200
     and v #>> '{rows,1,date}' = '2026-03-03' and (v #>> '{rows,1,seconds}')::int = 5400 and jsonb_array_length(v -> 'rows') = 2, 'work past midnight is split by Hawaii day');
-  perform wt.ok(v #> '{rows,0,tasks}' = '["Labels", "Boxes"]' and v #>> '{rows,1,hours}' = '1.50' and v #>> '{rows,0,source}' = 'manual', 'rows carry tasks, hours and source');
+  perform wt.ok(v #> '{rows,0,tasks}' = '["Labels", "Boxes"]' and (v #>> '{rows,1,hours}')::numeric = 1.5 and v #>> '{rows,0,source}' = 'manual', 'rows carry tasks, hours and source');
   perform wt.ok(wt.seconds('tracker', '2026-03-02', '2026-03-02') = 7200 and wt.seconds('tracker', '2026-03-03', '2026-03-03') = 5400, 'a one-day range takes only that day');
 
   v := public.work_hours_report(wt.id('admin'), null, '2026-03-01', '2026-03-31');
@@ -379,6 +394,15 @@ begin
   perform wt.fails('select public.work_hours_report(wt.id(''tracker''), null, ''2026-03-01'', ''2026-03-31'')', 'your own hours');
   perform wt.fails('select public.work_hours_report(wt.id(''nontracker''), wt.id(''nontracker''), ''2026-03-01'', ''2026-03-31'')', 'not turned on');
   perform wt.fails('select public.work_hours_report(wt.id(''admin''), null, ''2026-03-31'', ''2026-03-01'')', 'date range');
+
+  with e as (
+    insert into public.work_entries (organization_id, user_id, source, started_at, ended_at, end_reason)
+    values (wt.id('org_b'), wt.id('admin_tracker'), 'manual', '2026-03-04 08:00-10', '2026-03-04 09:00-10', 'manual')
+    returning id, started_at, ended_at
+  ) insert into public.work_segments (entry_id, started_at, ended_at) select id, started_at, ended_at from e;
+  perform wt.ok(wt.seconds('admin_tracker', '2026-03-01', '2026-03-31') = 1200, 'an admin''s report on themselves covers their current organization');
+  perform wt.ok((public.work_hours_report(wt.id('admin_tracker'), wt.id('admin_tracker'), '2026-03-01', '2026-03-31', true) ->> 'total_seconds')::int = 4800, 'their own page covers every organization');
+  perform wt.ok(jsonb_array_length(public.work_hours_report(wt.id('admin'), wt.id('admin_tracker'), '2026-03-01', '2026-03-31', true) -> 'rows') = 1, 'nobody else can ask for that');
 
   perform public.work_timer_start(wt.id('tracker'), null);
   v := public.work_hours_report(wt.id('admin'), null, current_date - 1, current_date + 1);

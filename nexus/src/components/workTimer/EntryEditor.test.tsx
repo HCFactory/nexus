@@ -10,7 +10,12 @@ const entry: WorkEntry = {
   segments: [{ id: 's1', project_id: 'p1', project_name: 'Labels', started_at: '2026-03-02T18:00:12.5Z', ended_at: '2026-03-02T22:00:34.25Z', tasks: ['x'] }],
   idle_blocks: [{ id: 'b1', started_at: '2026-03-02T19:00:00Z', ended_at: '2026-03-02T19:20:00Z', decision: 'discard', reason: null }],
 };
-vi.mock('@/app/actions/workHours', () => ({ getEntry: async () => entry }));
+const twoParts: WorkEntry = {
+  ...entry,
+  id: 'e2',
+  segments: [entry.segments[0], { ...entry.segments[0], id: 's2', project_id: 'p2', project_name: 'Boxes' }],
+};
+vi.mock('@/app/actions/workHours', () => ({ getEntry: async (id: string) => (id === 'e2' ? twoParts : entry) }));
 
 import { EntryEditor } from './EntryEditor';
 
@@ -46,6 +51,14 @@ describe('EntryEditor', () => {
     set(/^Reason/, 'Wrong project');
     send();
     expect(onSubmit).toHaveBeenCalledWith({ kind: 'change_project', segment_id: 's1', project_id: null }, 'Wrong project', 3);
+  });
+
+  it('choosing another part starts from that part\'s own project', async () => {
+    show('e2');
+    await screen.findByLabelText(/^What to change/);
+    set(/^What to change/, 'change_project');
+    set(/^Which part/, 's2');
+    expect(screen.getByLabelText('Project')).toHaveValue('p2');
   });
 
   it('changes an idle answer', async () => {

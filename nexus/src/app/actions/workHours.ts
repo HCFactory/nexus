@@ -3,17 +3,29 @@
 import { requireCurrentUserAccessContext, requirePermission } from '@/lib/auth/currentUserAccess';
 import { resolveUserAccess } from '@/lib/auth/permissions';
 import { createServiceClient } from '@/lib/supabase/server';
-import { callWorkFunction, type WorkResult } from '@/lib/workTimer/database';
+import { callWorkFunction, requireTimerAccess, type WorkResult } from '@/lib/workTimer/database';
 import { readEntry, readEntryHistory, readOwnRequests, readPendingRequests } from '@/lib/workTimer/entries';
 import type { EditDecided, EditRequest, EditRequested, EntryChange, HoursReport, ProposedEdit, WorkEntry } from '@/lib/workTimer/types';
 import type { User } from '@/types/database';
 
 const requireAdmin = () => requirePermission((access) => access.isAdmin, 'Only admins can do this');
 
-/** Dates are Hawaii days (YYYY-MM-DD). A null person means everyone, for admins only (the database checks). */
+/** Hours in the admin's organization. Dates are Hawaii days (YYYY-MM-DD). A null person means everyone. */
 export async function getHours(userId: string | null, from: string, to: string): Promise<WorkResult<HoursReport>> {
-  const ctx = await requireCurrentUserAccessContext();
+  const ctx = await requireAdmin();
   return callWorkFunction('work_hours_report', { p_actor: ctx.user.id, p_user_id: userId, p_from: from, p_to: to });
+}
+
+/** Your own hours, in every organization. */
+export async function getMyHours(from: string, to: string): Promise<WorkResult<HoursReport>> {
+  const ctx = await requireTimerAccess();
+  return callWorkFunction('work_hours_report', {
+    p_actor: ctx.user.id,
+    p_user_id: ctx.user.id,
+    p_from: from,
+    p_to: to,
+    p_all_organizations: true,
+  });
 }
 
 /** People in the admin's organization who track time. */
@@ -34,8 +46,10 @@ export async function listTrackers(): Promise<{ id: string; name: string }[]> {
 export async function getEntry(entryId: string): Promise<WorkEntry> {
   const ctx = await requireCurrentUserAccessContext();
   const entry = await readEntry(createServiceClient(), entryId);
-  const allowed = entry && (entry.user_id === ctx.user.id || (ctx.access.isAdmin && entry.organization_id === ctx.user.organization_id));
-  if (!allowed) throw new Error('Entry not found');
+  if (!entry) throw new Error('Entry not found');
+  if (ctx.access.isAdmin && entry.organization_id === ctx.user.organization_id) return entry;
+  if (entry.user_id !== ctx.user.id) throw new Error('Entry not found');
+  await requireTimerAccess();
   return entry;
 }
 
@@ -50,7 +64,7 @@ export async function listPendingRequests(): Promise<EditRequest[]> {
 }
 
 export async function listMyRequests(): Promise<EditRequest[]> {
-  const ctx = await requireCurrentUserAccessContext();
+  const ctx = await requireTimerAccess();
   return readOwnRequests(createServiceClient(), ctx.user.id);
 }
 

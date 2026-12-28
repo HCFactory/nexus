@@ -45,7 +45,7 @@ export function RunningTimer({
         </p>
       </div>
       {!startedHere && (
-        <p className="rounded-md bg-info-subtle px-4 py-3 text-sm text-foreground">This timer was started on another computer or browser. You can still stop it here.</p>
+        <p className="rounded-md bg-info-subtle px-4 py-3 text-sm text-foreground">This browser is not keeping this timer running. If you started it on another computer or browser, keep Nexus open there. If not, it stops within 10 minutes: stop it here and start again.</p>
       )}
 
       <form

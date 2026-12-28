@@ -18,7 +18,7 @@ create table if not exists public.work_timer_settings (
   organization_id uuid primary key references public.organizations(id) on delete cascade,
   idle_limit_minutes integer not null default 10 check (idle_limit_minutes between 1 and 60),
   updated_at timestamptz not null default now(),
-  updated_by uuid references public.users(id) on delete restrict
+  updated_by uuid references public.users(id) on delete set null
 );
 
 create table if not exists public.work_projects (
@@ -335,7 +335,8 @@ begin
     if v_end > p_now then
       raise exception 'Time cannot be in the future';
     end if;
-    if v_end - v_start > interval '24 hours' then
+    -- A longer entry, such as a timer left on over a weekend, may still be shortened.
+    if v_end - v_start > greatest(interval '24 hours', v_entry.ended_at - v_entry.started_at) then
       raise exception 'An entry can be up to 24 hours long';
     end if;
     if exists (
@@ -825,9 +826,12 @@ begin
 end;
 $$;
 
--- A null person means everyone in the admin's organization. Running entries
--- are listed apart and never counted.
-create or replace function public.work_hours_report(p_actor uuid, p_user_id uuid, p_from date, p_to date)
+-- Hours in the actor's organization; a null person means everyone, for admins.
+-- p_all_organizations covers all of the actor's own time, and has no effect on
+-- anyone else's. Running entries are listed apart and never counted.
+create or replace function public.work_hours_report(
+  p_actor uuid, p_user_id uuid, p_from date, p_to date, p_all_organizations boolean default false
+)
 returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
 as $$
@@ -848,7 +852,8 @@ begin
     if not work_tracks_time(v_user) and not (work_timer_state(p_actor) ->> 'unfinished')::boolean then
       raise exception 'Time tracking is not turned on for you';
     end if;
-  elsif not v_own then
+  end if;
+  if not (v_own and p_all_organizations) then
     if v_user.organization_id is null then
       raise exception 'No organization found';
     end if;
@@ -874,7 +879,7 @@ begin
       'entry_id', r.entry_id, 'segment_id', r.segment_id, 'user_id', r.user_id, 'person', u.display_name,
       'date', r.work_date, 'project_id', r.project_id, 'project_name', p.name,
       'started_at', r.started_at, 'ended_at', r.ended_at,
-      'seconds', r.seconds, 'hours', round(r.seconds / 3600.0, 2),
+      'seconds', r.seconds, 'hours', round(r.seconds / 3600.0, 4),
       'kept_idle_seconds', r.kept_idle_seconds, 'unanswered_idle_seconds', r.unanswered_idle_seconds,
       'tasks', tasks.list, 'source', e.source, 'version', e.version,
       'flags', to_jsonb(array_remove(array[
@@ -950,7 +955,7 @@ begin
     'public.work_edit_request(uuid,uuid,integer,jsonb,text)',
     'public.work_edit_decide(uuid,uuid,boolean,text)',
     'public.work_entry_admin_edit(uuid,uuid,uuid,integer,jsonb,text)',
-    'public.work_hours_report(uuid,uuid,date,date)'
+    'public.work_hours_report(uuid,uuid,date,date,boolean)'
   ]::regprocedure[] loop
     execute format('revoke all on function %s from public, anon, authenticated', v_function);
     execute format('grant execute on function %s to service_role', v_function);

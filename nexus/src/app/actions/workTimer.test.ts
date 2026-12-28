@@ -14,7 +14,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createServiceClient: () => mocks.db.client,
 }));
 
-import { decideEdit, editEntryAsAdmin, getEntry, getEntryHistory, getHours, listMyRequests, listPendingRequests, listTrackers, requestEdit } from './workHours';
+import { decideEdit, editEntryAsAdmin, getEntry, getEntryHistory, getHours, getMyHours, listMyRequests, listPendingRequests, listTrackers, requestEdit } from './workHours';
 import { createProject, listMyProjects, listProjectsFor } from './workProjects';
 import { addTimerTask, answerIdleTime, startTimer, stopTimer, switchTimer } from './workTimer';
 import { getIdleLimit, saveIdleLimit } from './workTimerSettings';
@@ -75,7 +75,7 @@ describe('signed out', () => {
     mocks.signedIn = null;
     const calls = [
       () => startTimer(null), () => switchTimer(null, 'x'), () => stopTimer('x'), () => addTimerTask('s', 'x'), () => answerIdleTime('b', 'discard', ''),
-      () => getHours(null, '2026-03-01', '2026-03-31'), () => requestEdit('e', 1, IDLE_ANSWER, 'x'), () => decideEdit('r', true, ''),
+      () => getHours(null, '2026-03-01', '2026-03-31'), () => getMyHours('2026-03-01', '2026-03-31'), () => requestEdit('e', 1, IDLE_ANSWER, 'x'), () => decideEdit('r', true, ''),
       () => editEntryAsAdmin('tracker', 'e', 1, IDLE_ANSWER, 'x'), () => getEntry('e1'), () => getEntryHistory('e1'), () => listMyRequests(), () => listPendingRequests(), () => listTrackers(), () => listProjectsFor('tracker'), () => listMyProjects(), () => createProject('tracker', 'x'), () => getIdleLimit(), () => saveIdleLimit(5),
     ];
     for (const call of calls) await expect(call()).rejects.toThrow('Not authenticated');
@@ -93,6 +93,19 @@ describe('hours', () => {
     expect(mocks.db.rpcCalls).toEqual([
       ['work_edit_decide', { p_actor: 'admin', p_request_id: 'r1', p_approve: false, p_note: 'No' }],
       ['work_entry_admin_edit', { p_actor: 'admin', p_user_id: 'tracker', p_entry_id: 'e1', p_base_version: 2, p_proposed: IDLE_ANSWER, p_reason: 'Meeting' }],
+    ]);
+  });
+});
+
+describe('reading hours', () => {
+  it('your own cover every organization; an admin\'s report, even of themselves, only theirs', async () => {
+    await expect(getHours('tracker', '2026-03-01', '2026-03-31')).rejects.toThrow('Only admins');
+    await getMyHours('2026-03-01', '2026-03-31');
+    mocks.signedIn = 'admin';
+    await getHours('admin', '2026-03-01', '2026-03-31');
+    expect(mocks.db.rpcCalls).toEqual([
+      ['work_hours_report', { p_actor: 'tracker', p_user_id: 'tracker', p_from: '2026-03-01', p_to: '2026-03-31', p_all_organizations: true }],
+      ['work_hours_report', { p_actor: 'admin', p_user_id: 'admin', p_from: '2026-03-01', p_to: '2026-03-31' }],
     ]);
   });
 });
@@ -135,6 +148,15 @@ describe('reading entries and requests', () => {
 
   it('you see only your own requests', async () => {
     expect((await listMyRequests()).map((r) => r.id)).toEqual(['r1']);
+  });
+
+  it('with tracking off, your own entries and requests open only while something is unfinished', async () => {
+    mocks.db.tables.work_entries.push({ id: 'e3', user_id: 'plain', organization_id: 'org-1', version: 1 });
+    mocks.signedIn = 'plain';
+    mocks.db.onRpc = () => ({ data: { tracks_time: false, unfinished: true } });
+    expect((await getEntry('e3')).id).toBe('e3');
+    mocks.db.onRpc = () => ({ data: { tracks_time: false, unfinished: false } });
+    for (const call of [() => getEntry('e3'), listMyRequests]) await expect(call()).rejects.toThrow('not turned on');
   });
 });
 

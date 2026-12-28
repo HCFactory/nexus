@@ -111,12 +111,15 @@ export function HoursPage({ adminId }: { adminId: string }) {
   const { from, to } = range;
   const [person, setPerson] = useState('');
   const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
+  /** Everyone seen in a report, because people who no longer track time can still have hours. */
+  const [reported, setReported] = useState<Record<string, string>>({});
   const [report, setReport] = useState<HoursReport | null>(null);
   const [requests, setRequests] = useState<EditRequest[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const { act, busy, error: actError } = useAct(() => setRevision((r) => r + 1));
   const error = actError ?? loadError;
+  const former = Object.entries(reported).filter(([id]) => !people.some((p) => p.id === id));
 
   useEffect(() => {
     let live = true;
@@ -127,8 +130,13 @@ export function HoursPage({ adminId }: { adminId: string }) {
         setReport(result.ok ? result.data : null);
         setLoadError(result.ok ? null : result.error);
         setRequests(pending);
+        if (result.ok) setReported((seen) => ({ ...seen, ...Object.fromEntries(result.data.rows.map((r) => [r.user_id, r.person])) }));
       },
-      () => live && setLoadError('Could not load the hours. Reload the page.'),
+      () => {
+        if (!live) return;
+        setReport(null);
+        setLoadError('Could not load the hours. Reload the page.');
+      },
     );
     return () => {
       live = false;
@@ -165,16 +173,23 @@ export function HoursPage({ adminId }: { adminId: string }) {
                     {p.name}
                   </option>
                 ))}
+                {former.map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name} (no longer tracking)
+                  </option>
+                ))}
               </select>
             </div>
             <DateRange {...range} />
-            <Button asChild variant="outline">
-              <a href={`/api/work-timer/export?${new URLSearchParams({ user: person, from, to })}`} download>
-                <Download /> Download CSV
-              </a>
-            </Button>
+            {from && to && (
+              <Button asChild variant="outline">
+                <a href={`/api/work-timer/export?${new URLSearchParams({ user: person, from, to })}`} download>
+                  <Download /> Download CSV
+                </a>
+              </Button>
+            )}
           </div>
-          {report && (
+          {from && to && report && (
             <>
               <p className="text-sm text-foreground">Total: {formatDuration(report.total_seconds)}</p>
               {report.running.length > 0 && (

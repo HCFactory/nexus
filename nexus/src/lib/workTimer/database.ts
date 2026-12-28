@@ -1,4 +1,4 @@
-import type { CurrentUserAccessContext } from '@/lib/auth/currentUserAccess';
+import { requireCurrentUserAccessContext, type CurrentUserAccessContext } from '@/lib/auth/currentUserAccess';
 import { createServiceClient } from '@/lib/supabase/server';
 
 import type { TimerState } from './types';
@@ -24,4 +24,11 @@ export async function readTimerState(ctx: CurrentUserAccessContext): Promise<Tim
   const result = await callWorkFunction<TimerState>('work_timer_state', { p_actor: ctx.user.id });
   if (!result.ok) throw new Error(result.error);
   return result.data.tracks_time || result.data.unfinished ? result.data : null;
+}
+
+/** The signed-in person, if they may see their own timer data (same rule as `readTimerState`). */
+export async function requireTimerAccess(): Promise<CurrentUserAccessContext> {
+  const ctx = await requireCurrentUserAccessContext();
+  if (!ctx.access.canTrackTime && !(await readTimerState(ctx))) throw new Error('Time tracking is not turned on for you');
+  return ctx;
 }

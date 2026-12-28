@@ -11,11 +11,14 @@ function cell(value: string | number): string {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
+/** Without this mark, Excel can garble names with kahako and okina. */
+const UTF8_MARK = '\uFEFF';
+
 /** One line per project segment per Hawaii day, straight from the report, so it always matches the screen. */
 export function hoursCsv(report: HoursReport): string {
   const lines = report.rows.map((r) => [
     r.person, r.date, projectLabel(r.project_name), hawaiiDateTime(r.started_at), hawaiiDateTime(r.ended_at),
     r.seconds, r.hours, r.tasks.join('; '), r.source, r.flags.join('; '),
   ]);
-  return [HEADER, ...lines].map((line) => line.map(cell).join(',')).join('\r\n') + '\r\n';
+  return UTF8_MARK + [HEADER, ...lines].map((line) => line.map(cell).join(',')).join('\r\n') + '\r\n';
 }

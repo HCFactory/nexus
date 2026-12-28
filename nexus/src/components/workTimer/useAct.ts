@@ -21,7 +21,11 @@ export function useAct(after: () => Promise<void> | void) {
         return false;
       }
       done?.(result.data);
-      await after();
+      try {
+        await after();
+      } catch {
+        setError('Saved, but this page could not refresh. Reload it to see the change.');
+      }
       return true;
     } catch {
       setError('That did not work. Reload the page and try again.');

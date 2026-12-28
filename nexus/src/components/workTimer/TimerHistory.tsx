@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { getHours, listMyRequests, requestEdit } from '@/app/actions/workHours';
+import { getMyHours, listMyRequests, requestEdit } from '@/app/actions/workHours';
 import { Badge, Button } from '@/components/ui';
 import { formatDay, formatDuration, formatTime, hawaiiDay } from '@/lib/workTimer/format';
 import type { EditRequest, HoursReport, ProposedEdit } from '@/lib/workTimer/types';
@@ -16,7 +16,19 @@ import type { Act } from './useAct';
 const STATUS = { pending: 'Waiting for an admin', approved: 'Approved', rejected: 'Not approved', replaced: 'Replaced by a newer request' };
 
 /** The person's own finished time, with requests to change it. `revision` changes when it should reload. */
-export function TimerHistory({ userId, projects, revision, busy, act }: { userId: string; projects: WorkProject[]; revision: string; busy: boolean; act: Act }) {
+export function TimerHistory({
+  organizationId,
+  projects,
+  revision,
+  busy,
+  act,
+}: {
+  organizationId: string | null;
+  projects: WorkProject[];
+  revision: string;
+  busy: boolean;
+  act: Act;
+}) {
   const range = useDateRange();
   const { from, to } = range;
   const [report, setReport] = useState<HoursReport | null>(null);
@@ -28,24 +40,28 @@ export function TimerHistory({ userId, projects, revision, busy, act }: { userId
   useEffect(() => {
     let live = true;
     if (!from || !to) return;
-    Promise.all([getHours(userId, from, to), listMyRequests()]).then(
+    Promise.all([getMyHours(from, to), listMyRequests()]).then(
       ([result, own]) => {
         if (!live) return;
         setReport(result.ok ? result.data : null);
         setError(result.ok ? null : result.error);
         setRequests(own);
       },
-      () => live && setError('Could not load your hours. Reload the page.'),
+      () => {
+        if (!live) return;
+        setReport(null);
+        setError('Could not load your hours. Reload the page.');
+      },
     );
     return () => {
       live = false;
     };
-  }, [userId, from, to, revision]);
+  }, [from, to, revision]);
 
   const editor = (entryId: string | null) => (
     <EntryEditor
       entryId={entryId}
-      projects={projects}
+      projects={entryId ? projects : projects.filter((p) => p.organization_id === organizationId)}
       submitLabel="Send request"
       busy={busy}
       onCancel={() => setEditing(null)}

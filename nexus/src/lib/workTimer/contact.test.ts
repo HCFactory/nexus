@@ -113,6 +113,14 @@ describe('keepContact', () => {
     expect(sent).toHaveLength(2);
   });
 
+  it('a hidden tab still reports after the clock is set back', async () => {
+    await begin();
+    hidden = true;
+    localStorage.setItem('nexus.work-timer.last-sent', String(Date.now() + 3_600_000));
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(sent).toHaveLength(2);
+  });
+
   it('restarts the detector after a long freeze, and does not report the old state', async () => {
     await begin();
     await change({ user: 'idle' });

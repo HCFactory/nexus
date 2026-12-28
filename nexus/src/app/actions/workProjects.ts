@@ -1,17 +1,16 @@
 'use server';
 
-import { requireCurrentUserAccessContext, requireOrganizationContext } from '@/lib/auth/currentUserAccess';
+import { requireOrganizationContext } from '@/lib/auth/currentUserAccess';
 import { resolveUserAccess } from '@/lib/auth/permissions';
 import { createServiceClient } from '@/lib/supabase/server';
-import { readTimerState, type WorkResult } from '@/lib/workTimer/database';
+import { requireTimerAccess, type WorkResult } from '@/lib/workTimer/database';
 import type { User, WorkProject } from '@/types/database';
 
 const MAX_NAME = 200;
 
 /** Your own projects, in every organization: a running timer can only use those of the one it started in. */
 export async function listMyProjects(): Promise<WorkProject[]> {
-  const ctx = await requireCurrentUserAccessContext();
-  if (!ctx.access.canTrackTime && !(await readTimerState(ctx))) throw new Error('Time tracking is not turned on for you');
+  const ctx = await requireTimerAccess();
   const { data, error } = await createServiceClient()
     .from('work_projects')
     .select('*')

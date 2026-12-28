@@ -132,7 +132,15 @@ function EditorForm({
       {kind === 'change_project' && entry!.segments.length > 1 && (
         <Field label="Which part">
           {(id) => (
-            <select id={id} className={FIELD} value={segmentId} onChange={(e) => setSegmentId(e.target.value)}>
+            <select
+              id={id}
+              className={FIELD}
+              value={segmentId}
+              onChange={(e) => {
+                setSegmentId(e.target.value);
+                setProjectId(entry!.segments.find((s) => s.id === e.target.value)?.project_id ?? '');
+              }}
+            >
               {entry!.segments.map((s) => (
                 <option key={s.id} value={s.id}>
                   {projectLabel(s.project_name)}, {formatTime(s.started_at)} to {formatTime(s.ended_at!)}

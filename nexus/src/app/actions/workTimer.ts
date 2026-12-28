@@ -13,7 +13,10 @@ import type { IdleDecision, StartedTimer, WorkEntry } from '@/lib/workTimer/type
 export async function startTimer(projectId: string | null): Promise<WorkResult<StartedTimer>> {
   const ctx = await requirePermission((access) => access.canTrackTime, 'Time tracking is not turned on for you');
   const refusal = startRefusal(await headers());
-  if (refusal) return { ok: false, error: refusal };
+  if (refusal) {
+    console.warn(`Work timer start refused: ${refusal}`);
+    return { ok: false, error: refusal };
+  }
   return callWorkFunction('work_timer_start', { p_actor: ctx.user.id, p_project_id: projectId });
 }
 

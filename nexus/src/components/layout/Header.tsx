@@ -83,7 +83,8 @@ export function Header({
 
   const handleSignOut = async () => {
     const supabase = createClient();
-    await supabase.auth.signOut();
+    // This device only: signing out on a phone must not end the session of a computer running a timer.
+    await supabase.auth.signOut({ scope: 'local' });
     router.push('/login');
     router.refresh();
   };

@@ -123,7 +123,9 @@ export function keepContact(contact: Contact, onProblem: (problem: ContactProble
       }
     }
     if (signal.aborted) return;
-    if (!always && document.hidden && now - Number(localStorage.getItem(LAST_SENT_KEY)) < QUIET_MS) return;
+    // Negative if the computer's clock was set back, which must not silence the tab.
+    const sinceSent = now - Number(localStorage.getItem(LAST_SENT_KEY));
+    if (!always && document.hidden && sinceSent >= 0 && sinceSent < QUIET_MS) return;
     await post();
   };
 

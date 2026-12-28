@@ -13,7 +13,7 @@ const lines = (rows: HoursReport['rows']) => hoursCsv({ rows, total_seconds: 0, 
 describe('hoursCsv', () => {
   it('writes one line per row, in Hawaii time, with the report\'s own seconds', () => {
     expect(lines([row({ tasks: ['Labels', 'Proofs'], flags: ['lost_contact', 'idle_kept'] })])).toEqual([
-      'Person,Date,Project,Start,End,Seconds,Hours,Tasks,Source,Flags',
+      '\uFEFFPerson,Date,Project,Start,End,Seconds,Hours,Tasks,Source,Flags',
       'Leilani,2026-03-02,Internal work,2026-03-02 08:00:00,2026-03-02 09:30:15,5415,1.5,Labels; Proofs,timer,lost_contact; idle_kept',
       '',
     ]);
