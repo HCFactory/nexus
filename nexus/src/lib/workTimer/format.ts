@@ -5,6 +5,13 @@ const HAWAII = 'Pacific/Honolulu';
 export const formatTime = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-US', { timeZone: HAWAII, hour: 'numeric', minute: '2-digit' });
 
+/** YYYY-MM-DDTHH:MM in Hawaii, for a date and time field. */
+export const toHawaiiInput = (iso: string) =>
+  new Date(iso).toLocaleString('sv-SE', { timeZone: HAWAII, dateStyle: 'short', timeStyle: 'short' }).replace(' ', 'T');
+
+/** Hawaii has no daylight saving time, so its offset is always the same. */
+export const fromHawaiiInput = (value: string) => `${value}:00-10:00`;
+
 /** YYYY-MM-DD in Hawaii, `daysAgo` days before `date`. */
 export const hawaiiDay = (date: Date, daysAgo = 0) =>
   new Date(date.getTime() - daysAgo * 86_400_000).toLocaleDateString('en-CA', { timeZone: HAWAII });

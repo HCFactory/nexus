@@ -14,8 +14,8 @@ vi.mock('@/lib/supabase/server', () => ({
   createServiceClient: () => mocks.db.client,
 }));
 
-import { decideEdit, editEntryAsAdmin, getHours, requestEdit } from './workHours';
-import { createProject, listMyProjects } from './workProjects';
+import { decideEdit, editEntryAsAdmin, getEntry, getEntryHistory, getHours, listMyRequests, listPendingRequests, listTrackers, requestEdit } from './workHours';
+import { createProject, listMyProjects, listProjectsFor } from './workProjects';
 import { addTimerTask, answerIdleTime, startTimer, stopTimer, switchTimer } from './workTimer';
 import { getIdleLimit, saveIdleLimit } from './workTimerSettings';
 
@@ -76,7 +76,7 @@ describe('signed out', () => {
     const calls = [
       () => startTimer(null), () => switchTimer(null, 'x'), () => stopTimer('x'), () => addTimerTask('s', 'x'), () => answerIdleTime('b', 'discard', ''),
       () => getHours(null, '2026-03-01', '2026-03-31'), () => requestEdit('e', 1, IDLE_ANSWER, 'x'), () => decideEdit('r', true, ''),
-      () => editEntryAsAdmin('tracker', 'e', 1, IDLE_ANSWER, 'x'), () => listMyProjects(), () => createProject('tracker', 'x'), () => getIdleLimit(), () => saveIdleLimit(5),
+      () => editEntryAsAdmin('tracker', 'e', 1, IDLE_ANSWER, 'x'), () => getEntry('e1'), () => getEntryHistory('e1'), () => listMyRequests(), () => listPendingRequests(), () => listTrackers(), () => listProjectsFor('tracker'), () => listMyProjects(), () => createProject('tracker', 'x'), () => getIdleLimit(), () => saveIdleLimit(5),
     ];
     for (const call of calls) await expect(call()).rejects.toThrow('Not authenticated');
     expect(mocks.db.rpcCalls).toEqual([]);
@@ -94,6 +94,47 @@ describe('hours', () => {
       ['work_edit_decide', { p_actor: 'admin', p_request_id: 'r1', p_approve: false, p_note: 'No' }],
       ['work_entry_admin_edit', { p_actor: 'admin', p_user_id: 'tracker', p_entry_id: 'e1', p_base_version: 2, p_proposed: IDLE_ANSWER, p_reason: 'Meeting' }],
     ]);
+  });
+});
+
+describe('reading entries and requests', () => {
+  beforeEach(() => {
+    const request = { reason: 'Forgot', status: 'pending', decision_note: null, created_at: '1', before: null };
+    Object.assign(mocks.db.tables, {
+      work_entries: [{ id: 'e1', user_id: 'tracker', organization_id: 'org-1', version: 1 }, { id: 'e2', user_id: 'elsewhere', organization_id: 'org-2', version: 1 }],
+      work_segments: [{ id: 's1', entry_id: 'e1', project_id: 'p1', started_at: '1' }],
+      work_tasks: [{ segment_id: 's1', description: 'Proofs', created_at: '1' }],
+      work_edit_requests: [{ id: 'r1', user_id: 'tracker', organization_id: 'org-1', ...request }, { id: 'r2', user_id: 'elsewhere', organization_id: 'org-2', ...request }],
+      work_audit_log: [
+        { id: 'a1', request_id: 'r1', entry_id: 'e1', organization_id: 'org-1', actor_id: 'tracker', action: 'edit_requested', after: { id: 'new' }, created_at: '1' },
+        { id: 'a2', entry_id: 'e2', organization_id: 'org-2', actor_id: 'elsewhere', action: 'task_added', created_at: '1' },
+      ],
+    });
+    mocks.db.tables.users.forEach((u) => (u.display_name = `Name of ${u.id}`));
+  });
+
+  it('an entry opens for its owner and for admins of its organization only', async () => {
+    expect(await getEntry('e1')).toMatchObject({ id: 'e1', segments: [{ project_name: 'Labels', tasks: ['Proofs'] }], idle_blocks: [] });
+    await expect(getEntry('e2')).rejects.toThrow('Entry not found');
+    mocks.signedIn = 'plain';
+    await expect(getEntry('e1')).rejects.toThrow('Entry not found');
+    mocks.signedIn = 'admin';
+    expect((await getEntry('e1')).id).toBe('e1');
+    await expect(getEntry('e2')).rejects.toThrow('Entry not found');
+  });
+
+  it('admins see requests, history, people and projects of their organization only', async () => {
+    for (const call of [listPendingRequests, () => getEntryHistory('e1'), listTrackers, () => listProjectsFor('tracker')]) await expect(call()).rejects.toThrow('Only admins');
+    mocks.signedIn = 'admin';
+    expect(await listPendingRequests()).toMatchObject([{ id: 'r1', person: 'Name of tracker', after: { id: 'new' } }]);
+    expect(await getEntryHistory('e1')).toMatchObject([{ id: 'a1', actor: 'Name of tracker' }]);
+    expect(await getEntryHistory('e2')).toEqual([]);
+    expect(await listTrackers()).toEqual([{ id: 'tracker', name: 'Name of tracker' }]);
+    expect((await listProjectsFor('elsewhere'))).toEqual([]);
+  });
+
+  it('you see only your own requests', async () => {
+    expect((await listMyRequests()).map((r) => r.id)).toEqual(['r1']);
   });
 });
 

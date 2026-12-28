@@ -8,7 +8,7 @@ import { Button } from '@/components/ui';
 import { saveContact } from '@/lib/workTimer/contact';
 
 import { ProjectPicker, type ProjectProps } from './ProjectPicker';
-import type { Act } from './TimerPage';
+import type { Act } from './useAct';
 
 const BLOCKED = 'Chrome is blocking this. Click the icon left of the web address, allow "Your device use", then press Start again.';
 

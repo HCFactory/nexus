@@ -9,7 +9,7 @@ vi.mock('@/app/actions/workTimer', () => ({ startTimer: mocks.startTimer }));
 vi.mock('@/app/actions/workProjects', () => ({ createProject: vi.fn() }));
 
 import { StartTimer } from './StartTimer';
-import type { Act } from './TimerPage';
+import type { Act } from './useAct';
 
 const act: Act = async (action, done) => {
   const result = await action();

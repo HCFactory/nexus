@@ -7,7 +7,7 @@ import { Button, Input } from '@/components/ui';
 import { formatDay, formatDuration, formatTime, hawaiiDay, projectLabel } from '@/lib/workTimer/format';
 import type { TimerState } from '@/lib/workTimer/types';
 
-import type { Act } from './TimerPage';
+import type { Act } from './useAct';
 
 const period = (start: string, end: string) =>
   `${formatDay(hawaiiDay(new Date(start)))}, ${formatTime(start)} to ${formatTime(end)} (${formatDuration((Date.parse(end) - Date.parse(start)) / 1000)})`;

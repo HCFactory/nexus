@@ -21,6 +21,20 @@ export async function listMyProjects(): Promise<WorkProject[]> {
   return data as WorkProject[];
 }
 
+/** One person's projects in the admin's organization. */
+export async function listProjectsFor(ownerId: string): Promise<WorkProject[]> {
+  const ctx = await requireOrganizationContext();
+  if (!ctx.access.isAdmin) throw new Error('Only admins can see other people\'s projects');
+  const { data, error } = await createServiceClient()
+    .from('work_projects')
+    .select('*')
+    .eq('owner_user_id', ownerId)
+    .eq('organization_id', ctx.orgId)
+    .order('name');
+  if (error) throw new Error(`Could not read projects: ${error.message}`);
+  return data as WorkProject[];
+}
+
 /** For yourself if you track time; admins can also create one for anyone who does in their organization. */
 export async function createProject(ownerId: string, name: string): Promise<WorkResult<WorkProject>> {
   const ctx = await requireOrganizationContext();

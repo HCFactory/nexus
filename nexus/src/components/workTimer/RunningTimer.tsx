@@ -10,7 +10,7 @@ import { countedSeconds, formatClock, formatTime, projectLabel } from '@/lib/wor
 import type { WorkEntry } from '@/lib/workTimer/types';
 
 import { ProjectPicker, type ProjectProps } from './ProjectPicker';
-import type { Act } from './TimerPage';
+import type { Act } from './useAct';
 
 export function RunningTimer({
   entry,

@@ -73,6 +73,29 @@ export interface EditDecided {
   entry: WorkEntry | null;
 }
 
+export interface EditRequest {
+  id: string;
+  user_id: string;
+  person: string;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected' | 'replaced';
+  decision_note: string | null;
+  created_at: string;
+  /** Null when the request adds an entry. */
+  before: WorkEntry | null;
+  after: WorkEntry;
+}
+
+export interface EntryChange {
+  id: string;
+  action: 'task_added' | 'idle_answered' | 'edit_requested' | 'edit_approved' | 'edit_rejected' | 'admin_edited';
+  actor: string;
+  reason: string | null;
+  created_at: string;
+  before: WorkEntry | null;
+  after: WorkEntry | null;
+}
+
 export type HoursFlag = 'lost_contact' | 'needs_task' | 'idle_unanswered' | 'idle_kept' | 'pending_request';
 
 export interface HoursReport {

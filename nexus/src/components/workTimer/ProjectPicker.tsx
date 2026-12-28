@@ -6,7 +6,7 @@ import { createProject } from '@/app/actions/workProjects';
 import { Button, Input, Label } from '@/components/ui';
 import type { WorkProject } from '@/types/database';
 
-import type { Act } from './TimerPage';
+import type { Act } from './useAct';
 
 export interface ProjectProps {
   projects: WorkProject[];

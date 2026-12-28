@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 import { listMyProjects } from '@/app/actions/workProjects';
-import type { WorkResult } from '@/lib/workTimer/database';
 import { formatDuration } from '@/lib/workTimer/format';
 import type { TimerState } from '@/lib/workTimer/types';
 import type { WorkProject } from '@/types/database';
@@ -13,11 +12,9 @@ import { RunningTimer } from './RunningTimer';
 import { StartTimer } from './StartTimer';
 import { TimerHistory } from './TimerHistory';
 import { UnfinishedTime } from './UnfinishedTime';
+import { useAct } from './useAct';
 
 const REFRESH_MS = 15_000;
-
-/** Runs a server action, then reloads the state. Resolves to true if it worked. */
-export type Act = <T>(action: () => Promise<WorkResult<T>>, done?: (data: T) => void) => Promise<boolean>;
 
 export function TimerPage({ userId, organizationId }: { userId: string; organizationId: string | null }) {
   const router = useRouter();
@@ -26,8 +23,7 @@ export function TimerPage({ userId, organizationId }: { userId: string; organiza
   const [clockOffset, setClockOffset] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [projects, setProjects] = useState<WorkProject[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   /** Changes when finished time may have changed, so the history reloads. */
   const [revision, setRevision] = useState(0);
 
@@ -45,10 +41,10 @@ export function TimerPage({ userId, organizationId }: { userId: string; organiza
 
   useEffect(() => {
     const load = () => {
-      if (!document.hidden) refresh().then(() => setError(null), () => setError('Could not load the timer. Trying again.'));
+      if (!document.hidden) refresh().then(() => setLoadError(null), () => setLoadError('Could not load the timer. Trying again.'));
     };
     load();
-    listMyProjects().then(setProjects, () => setError('Could not load your projects. Reload the page.'));
+    listMyProjects().then(setProjects, () => setLoadError('Could not load your projects. Reload the page.'));
     const refreshing = setInterval(load, REFRESH_MS);
     const ticking = setInterval(() => setNow(Date.now()), 1000);
     document.addEventListener('visibilitychange', load);
@@ -59,26 +55,11 @@ export function TimerPage({ userId, organizationId }: { userId: string; organiza
     };
   }, [refresh]);
 
-  const act: Act = async (action, done) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await action();
-      if (!result.ok) {
-        setError(result.error);
-        return false;
-      }
-      done?.(result.data);
-      await refresh();
-      setRevision((r) => r + 1);
-      return true;
-    } catch {
-      setError('That did not work. Reload the page and try again.');
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { act, busy, error: actError, setError } = useAct(async () => {
+    await refresh();
+    setRevision((r) => r + 1);
+  });
+  const error = actError ?? loadError;
 
   const serverNow = now + clockOffset;
   const running = state?.running ?? null;
@@ -113,7 +94,7 @@ export function TimerPage({ userId, organizationId }: { userId: string; organiza
               state.tracks_time && <StartTimer busy={busy} act={act} onError={setError} {...projectProps} />
             )}
             <UnfinishedTime state={state} busy={busy} act={act} />
-            {state.tracks_time && <TimerHistory userId={userId} revision={`${revision}-${running?.id ?? ''}`} />}
+            {state.tracks_time && <TimerHistory userId={userId} projects={projects} revision={`${revision}-${running?.id ?? ''}`} busy={busy} act={act} />}
           </>
         )}
       </div>

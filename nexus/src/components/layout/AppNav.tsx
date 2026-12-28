@@ -24,6 +24,7 @@ import {
   ListChecks,
   ClipboardList,
   Timer,
+  CalendarClock,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -77,7 +78,10 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     title: 'Time',
-    items: [{ label: 'Timer', href: '/timer', icon: Timer }],
+    items: [
+      { label: 'Timer', href: '/timer', icon: Timer },
+      { label: 'Hours', href: '/hours', icon: CalendarClock },
+    ],
   },
   {
     title: 'System',

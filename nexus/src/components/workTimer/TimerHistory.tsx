@@ -1,28 +1,39 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import { getHours } from '@/app/actions/workHours';
-import { Badge, Input, Label } from '@/components/ui';
-import { FLAG_LABELS, formatDay, formatDuration, formatTime, hawaiiDay, projectLabel } from '@/lib/workTimer/format';
-import type { HoursReport } from '@/lib/workTimer/types';
+import { getHours, listMyRequests, requestEdit } from '@/app/actions/workHours';
+import { Badge, Button } from '@/components/ui';
+import { formatDay, formatDuration, formatTime, hawaiiDay } from '@/lib/workTimer/format';
+import type { EditRequest, HoursReport, ProposedEdit } from '@/lib/workTimer/types';
+import type { WorkProject } from '@/types/database';
 
-/** The person's own finished time. `revision` changes when it should reload. */
-export function TimerHistory({ userId, revision }: { userId: string; revision: string }) {
-  const id = useId();
-  const [from, setFrom] = useState(() => hawaiiDay(new Date(), 6));
-  const [to, setTo] = useState(() => hawaiiDay(new Date()));
+import { DateRange, useDateRange } from './DateRange';
+import { EntryEditor } from './EntryEditor';
+import { HoursList } from './HoursList';
+import type { Act } from './useAct';
+
+const STATUS = { pending: 'Waiting for an admin', approved: 'Approved', rejected: 'Not approved', replaced: 'Replaced by a newer request' };
+
+/** The person's own finished time, with requests to change it. `revision` changes when it should reload. */
+export function TimerHistory({ userId, projects, revision, busy, act }: { userId: string; projects: WorkProject[]; revision: string; busy: boolean; act: Act }) {
+  const range = useDateRange();
+  const { from, to } = range;
   const [report, setReport] = useState<HoursReport | null>(null);
+  const [requests, setRequests] = useState<EditRequest[]>([]);
   const [error, setError] = useState<string | null>(null);
+  /** The row being changed, or 'new' for missed time. */
+  const [editing, setEditing] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
     if (!from || !to) return;
-    getHours(userId, from, to).then(
-      (result) => {
+    Promise.all([getHours(userId, from, to), listMyRequests()]).then(
+      ([result, own]) => {
         if (!live) return;
         setReport(result.ok ? result.data : null);
         setError(result.ok ? null : result.error);
+        setRequests(own);
       },
       () => live && setError('Could not load your hours. Reload the page.'),
     );
@@ -31,7 +42,18 @@ export function TimerHistory({ userId, revision }: { userId: string; revision: s
     };
   }, [userId, from, to, revision]);
 
-  const days = [...new Set(report?.rows.map((r) => r.date))].sort().reverse();
+  const editor = (entryId: string | null) => (
+    <EntryEditor
+      entryId={entryId}
+      projects={projects}
+      submitLabel="Send request"
+      busy={busy}
+      onCancel={() => setEditing(null)}
+      onSubmit={(proposed: ProposedEdit, reason, version) =>
+        void act(() => requestEdit(entryId, version, proposed, reason)).then((ok) => ok && setEditing(null))
+      }
+    />
+  );
 
   return (
     <section className="space-y-4 rounded-lg border border-border bg-surface px-6 py-5 shadow-sm">
@@ -40,55 +62,43 @@ export function TimerHistory({ userId, revision }: { userId: string; revision: s
           <h2 className="text-lg font-semibold text-foreground">Your hours</h2>
           {report && <p className="text-sm text-foreground-muted">Total: {formatDuration(report.total_seconds)}</p>}
         </div>
-        <div className="flex flex-wrap gap-3">
-          <div className="space-y-1">
-            <Label htmlFor={`${id}-from`}>From</Label>
-            <Input id={`${id}-from`} type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor={`${id}-to`}>To</Label>
-            <Input id={`${id}-to`} type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-          </div>
-        </div>
+        <DateRange {...range} />
       </div>
+      {editing === 'new' ? editor(null) : <Button variant="outline" onClick={() => setEditing('new')}>Add missed time</Button>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {report && days.length === 0 && <p className="text-sm text-foreground-muted">No finished time in these dates.</p>}
-      {days.map((day) => {
-        const rows = report!.rows.filter((r) => r.date === day);
-        return (
-          <div key={day}>
-            <h3 className="flex justify-between border-b border-border pb-1 text-sm font-medium text-foreground">
-              <span>{formatDay(day)}</span>
-              <span className="tabular-nums">{formatDuration(rows.reduce((sum, r) => sum + r.seconds, 0))}</span>
-            </h3>
-            <ul>
-              {rows.map((r) => (
-                <li key={`${r.segment_id}-${r.date}`} className="flex justify-between gap-4 py-2 text-sm">
-                  <div className="min-w-0 space-y-1">
-                    <p className="text-foreground">
-                      {projectLabel(r.project_name)}{' '}
-                      <span className="text-foreground-muted">
-                        {formatTime(r.started_at)} to {formatTime(r.ended_at)}
-                      </span>
-                    </p>
-                    {r.tasks.length > 0 && <p className="break-words text-foreground-muted">{r.tasks.join('; ')}</p>}
-                    {r.flags.length > 0 && (
-                      <p className="flex flex-wrap gap-1">
-                        {r.flags.map((flag) => (
-                          <Badge key={flag} variant="secondary">
-                            {FLAG_LABELS[flag]}
-                          </Badge>
-                        ))}
-                      </p>
-                    )}
-                  </div>
-                  <span className="shrink-0 tabular-nums text-foreground">{formatDuration(r.seconds)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+      {report && (
+        <HoursList
+          rows={report.rows}
+          extra={(r) => {
+            const key = `${r.segment_id}-${r.date}`;
+            if (editing === key) return editor(r.entry_id);
+            return (
+              <Button variant="ghost" size="sm" className="-ml-3" onClick={() => setEditing(key)}>
+                Request a change
+              </Button>
+            );
+          }}
+        />
+      )}
+      {requests.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="border-b border-border pb-1 text-sm font-medium text-foreground">Your requests</h3>
+          <ul className="space-y-2 text-sm">
+            {requests.map((r) => (
+              <li key={r.id} className="space-y-1">
+                <p className="text-foreground">
+                  {r.before ? 'Change' : 'Add'} {formatDay(hawaiiDay(new Date(r.after.started_at)))}, {formatTime(r.after.started_at)} to {formatTime(r.after.ended_at!)}{' '}
+                  <Badge variant="secondary">{STATUS[r.status]}</Badge>
+                </p>
+                <p className="break-words text-foreground-muted">
+                  {r.reason}
+                  {r.decision_note && `. Admin: ${r.decision_note}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

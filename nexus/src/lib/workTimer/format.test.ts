@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { countedSeconds, formatClock, formatDay, formatDuration, formatTime, hawaiiDay } from './format';
+import { countedSeconds, formatClock, formatDay, formatDuration, formatTime, fromHawaiiInput, hawaiiDay, toHawaiiInput } from './format';
 import type { WorkEntry } from './types';
 
 const at = (time: string) => `2026-03-02T${time}:00-10:00`;
@@ -34,6 +34,11 @@ describe('formatting', () => {
     expect(hawaiiDay(new Date('2026-03-03T09:30:00Z'))).toBe('2026-03-02');
     expect(hawaiiDay(new Date('2026-03-03T09:30:00Z'), 6)).toBe('2026-02-24');
     expect(formatDay('2026-03-02')).toBe('Mon, Mar 2');
+  });
+
+  it('fills and reads date and time fields in Hawaii time', () => {
+    expect(toHawaiiInput('2026-03-03T09:30:45Z')).toBe('2026-03-02T23:30');
+    expect(new Date(fromHawaiiInput('2026-03-02T23:30')).toISOString()).toBe('2026-03-03T09:30:00.000Z');
   });
 
   it('shows lengths', () => {
