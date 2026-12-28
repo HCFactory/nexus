@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { usePathname, useRouter } from 'next/navigation';
 import { AppNav } from './AppNav';
 import { Header } from './Header';
+import { WorkTimerRunner } from '@/components/workTimer/WorkTimerRunner';
 import { createClient } from '@/lib/supabase/client';
 import { User, Organization, BusinessCentralConnection } from '@/types/database';
 import { BusinessCentralConnectionStatusData } from '@/types/businessCentralItems';
@@ -189,6 +190,8 @@ export function AppShell({ user, organization, organizations, businessCentralSta
           hasBcCredentials={hasBcCredentials}
           onMenuClick={handleToggleSidebar}
         />
+        {/* Outside the keyed Fragment, so a permission or environment change doesn't restart it. */}
+        {user && <WorkTimerRunner userId={user.id} />}
         <Fragment key={refreshFingerprint ?? 'anonymous-user'}>{children}</Fragment>
       </div>
     </div>

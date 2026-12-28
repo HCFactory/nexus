@@ -27,6 +27,15 @@ describe('AppNav by role', () => {
     expect(screen.queryByText('Purchase Orders')).toBeInTheDocument(); // the section stays for Artwork
   });
 
+  it('Timer shows only for people who track time, admins included', () => {
+    const permissions = { functionalRoles: { purchaser: false, vendor: false, designer: 'disabled' as const, tracksTime: true }, overrides: {} };
+    render(<AppNav user={user({ role: 'admin' })} />);
+    expect(links()).not.toContain('Timer');
+    cleanup();
+    render(<AppNav user={user({ permissions })} />);
+    expect(links()).toContain('Timer');
+  });
+
   it('a non-admin with none of those roles sees no Purchase Orders section at all', () => {
     render(<AppNav user={user({ permissions: { functionalRoles: { purchaser: false, vendor: false, designer: 'disabled', tracksTime: false }, overrides: { viewCustomers: true } } })} />);
     expect(screen.queryByText('Purchase Orders')).toBeNull();
